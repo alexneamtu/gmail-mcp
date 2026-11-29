@@ -33,6 +33,8 @@ export const CHATGPT_CALLBACK='https://chatgpt.com/connector_platform_oauth_redi
 export const GROKBOT_CLIENT_ID='grokbot-gmail';
 export const GROKBOT_CALLBACK='https://www.cursor.com/agents/mcp/oauth/callback';
 export const GROKBOT_LOCAL_CALLBACK='http://localhost:8787/callback';
+export const ANTIGRAVITY_CLIENT_ID='antigravity-gmail';
+export const ANTIGRAVITY_CALLBACK='https://antigravity.google/oauth-callback';
 
 export function initializeProviderSecrets(store:Store):void {
   if(!store.get('Settings','provider')){
@@ -80,6 +82,8 @@ export function createApp(config:Config,store:Store,api:GmailApi,identity?:Ident
       {client_id:CHATGPT_CLIENT_ID,client_name:'ChatGPT Gmail connector',application_type:'web',redirect_uris:[CHATGPT_CALLBACK],
         response_types:['code'],grant_types:['authorization_code','refresh_token'],token_endpoint_auth_method:'none'},
       {client_id:GROKBOT_CLIENT_ID,client_name:'Grok Bot Gmail connector',application_type:'web',redirect_uris:[GROKBOT_CALLBACK,GROKBOT_LOCAL_CALLBACK],
+        response_types:['code'],grant_types:['authorization_code','refresh_token'],token_endpoint_auth_method:'none'},
+      {client_id:ANTIGRAVITY_CLIENT_ID,client_name:'Antigravity Gmail connector',application_type:'web',redirect_uris:[ANTIGRAVITY_CALLBACK],
         response_types:['code'],grant_types:['authorization_code','refresh_token'],token_endpoint_auth_method:'none'}],
     // Refresh tokens are unconditional; advertising offline_access makes some clients refresh an ungranted scope.
     scopes:['openid','mcp'],pkce:{required:()=>true},rotateRefreshToken:true,
@@ -180,7 +184,7 @@ export function createApp(config:Config,store:Store,api:GmailApi,identity?:Ident
     }
     if(interaction.prompt.name!=='consent'||interaction.session?.accountId!==currentOwner())return void res.sendStatus(403);
     const csrf=random();store.put('Consent',interaction.uid,{csrf},600);
-    const clientNames:Record<string,string>={[CLIENT_ID]:'Claude',[CODEX_CLIENT_ID]:'Codex',[CLAUDE_CODE_CLIENT_ID]:'Claude Code',[OPENCODE_CLIENT_ID]:'OpenCode',[VSCODE_CLIENT_ID]:'VS Code',[CHATGPT_CLIENT_ID]:'ChatGPT',[GROKBOT_CLIENT_ID]:'Grok Bot'};
+    const clientNames:Record<string,string>={[CLIENT_ID]:'Claude',[CODEX_CLIENT_ID]:'Codex',[CLAUDE_CODE_CLIENT_ID]:'Claude Code',[OPENCODE_CLIENT_ID]:'OpenCode',[VSCODE_CLIENT_ID]:'VS Code',[CHATGPT_CLIENT_ID]:'ChatGPT',[GROKBOT_CLIENT_ID]:'Grok Bot',[ANTIGRAVITY_CLIENT_ID]:'Antigravity'};
     const clientName=clientNames[String(interaction.params.client_id)]!;
     // The provider has already validated this registered client's exact callback (native loopback ports may vary).
     const callback=String(interaction.params.redirect_uri);

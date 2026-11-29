@@ -56,6 +56,7 @@ for(const client of [
  {id:'vscode-gmail',name:'VS Code',callback:'http://127.0.0.1:33418'},
  {id:'chatgpt-gmail',name:'ChatGPT',callback:'https://chatgpt.com/connector_platform_oauth_redirect'},
  {id:'grokbot-gmail',name:'Grok Bot',callback:'https://www.cursor.com/agents/mcp/oauth/callback'},
+ {id:'antigravity-gmail',name:'Antigravity',callback:'https://antigravity.google/oauth-callback'},
 ]) test(`${client.name}: owner-only browser flow issues audience-bound tokens, serves MCP, and tolerates refresh replay only briefly`,async t=>{
  const {createHash}=await import('node:crypto');
  const dir=mkdtempSync(join(tmpdir(),'gmail-oauth-'));const store=new Store(dir,randomBytes(32));
