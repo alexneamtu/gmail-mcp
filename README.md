@@ -261,6 +261,32 @@ No Google Console changes or mailbox re-enrollment are needed.
 
 Reference: [Claude Code MCP OAuth](https://code.claude.com/docs/en/mcp#use-pre-configured-oauth-credentials).
 
+## Connect Antigravity
+
+Antigravity (`agy`) uses the public client `antigravity-gmail`. Its only redirect
+URI is Antigravity's hosted callback, `https://antigravity.google/oauth-callback`.
+It requires owner login and PKCE, and has no client secret. Add the server to
+`~/.gemini/config/mcp_config.json`, substituting your domain and preserving any
+other servers:
+
+```json
+{
+  "mcpServers": {
+    "gmail": {
+      "serverUrl": "https://mcp.example.com/mcp",
+      "oauth": { "clientId": "antigravity-gmail", "scopes": ["mcp"] }
+    }
+  }
+}
+```
+
+Run `agy`, open `/mcp`, select `gmail` and choose **Authenticate**. Tokens are
+stored in `~/.gemini/antigravity-cli/mcp_oauth_tokens.json`. Another Antigravity
+profile, for example one run with `--gemini-dir`, needs the same
+`mcp_config.json` in its `config/` directory. Symlink the token file into that
+profile instead of copying it: refresh tokens rotate, and a stale copy stops
+working. No Google Console changes or mailbox re-enrollment are needed.
+
 ## Deployment
 
 Use the **[install, update, and rollback guide](docs/operations.md)** for copyable
