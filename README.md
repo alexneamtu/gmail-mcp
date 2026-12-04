@@ -7,9 +7,10 @@
 [![Streamable HTTP](https://img.shields.io/badge/MCP-Streamable_HTTP-555555)](#how-it-works)
 
 Search, read, and draft across personal and work Gmail accounts through one
-self-hosted MCP endpoint. Choose which accounts to connect and whether to enable
-sending and label changes. Only your configured Google identity can authorize
-access.
+self-hosted MCP endpoint, with optional Google Tasks and Calendar tools for the
+same accounts. Choose which accounts to connect and whether to enable sending,
+label changes, and calendar changes. Only your configured Google identity can
+authorize access.
 
 [Get started](docs/setup.md) · [Connect Claude](#connect-claude) · [Connect Codex](#connect-codex) · [Operations](#operations) · [CI](https://github.com/alexneamtu/gmail-mcp/actions/workflows/ci.yml)
 
