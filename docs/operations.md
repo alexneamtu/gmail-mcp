@@ -114,6 +114,15 @@ Create a clearly marked draft only if you want a write-path check. Never send
 email during deployment validation. Do not paste tokens or callback URLs into
 issues or logs.
 
+## Enable Tasks or Calendar for an existing alias
+
+Enable Google Tasks API or Google Calendar API in the Google project and add the
+scopes listed in [setup](setup.md). Add the alias to `tasks` and/or `calendar`
+in `/etc/gmail-mcp/config.json`, restart `gmail-mcp.service`, then run
+`sudo gmail-mcp-admin enroll <alias>` and approve the new permissions. Gmail
+tools keep working before re-enrollment; the new tools return `scope_mismatch`
+for that alias until it is re-enrolled.
+
 ## Roll back application code
 
 Use the `previous_app` path printed/derived above, for example

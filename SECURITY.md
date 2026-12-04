@@ -38,6 +38,14 @@ annotation and description are instructions to the client, not an independent
 human approval system. Review client permission settings. Unknown write outcomes
 must be checked in Gmail before retrying.
 
+Calendar writes (full mode only) can email guests. Each write names its
+`sendUpdates` choice explicitly, and those emails cannot be unsent. Enabling
+`tasks` or `calendar` for an alias adds tools to existing MCP client connections
+without a new client consent; the server's Google grant changes only when the
+alias is re-enrolled. Removing an alias from `tasks` or `calendar` removes the
+tools, but its stored Google grant keeps those scopes until the alias is
+re-enrolled or revoked in the Google account.
+
 Use your own Google project and credentials. Keep configuration, tokens and live
 verification records outside the checkout. Do not enable proxy access logs or
 HTTP debugging that could capture OAuth callback URLs or mail content. Follow
