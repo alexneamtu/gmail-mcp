@@ -69,6 +69,15 @@ test('CLI identifies overly permissive private files without exposing paths or c
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
+test('an empty 204 response to a write is success, not an unknown outcome',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'gmail-204-')),store=new Store(dir,randomBytes(32));
+  store.put('Mailbox','personal',grant);store.put('Settings','desktop',{client_id:'synthetic',client_secret:'SECRET_CLIENT'});
+  t.mock.method(OAuth2Client.prototype,'getAccessToken',async()=>({token:'SECRET_ACCESS'}));
+  t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:204}));
+  try{assert.deepEqual(await new Gmail(config,store).request('personal','DELETE','/drafts/r1'),{});}
+  finally{store.close();rmSync(dir,{recursive:true,force:true});}
+});
+
 test('Gmail reuses one OAuth client per account until its credentials change',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'gmail-cache-')),store=new Store(dir,randomBytes(32));
   store.put('Mailbox','personal',grant);store.put('Settings','desktop',{client_id:'synthetic',client_secret:'SECRET_CLIENT'});

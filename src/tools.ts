@@ -119,6 +119,13 @@ export class MailTools {
         const draft=await api.request(p.account,'POST','/drafts',{message:{raw:mime.toString('base64url'),...(p.threadId?{threadId:p.threadId}:{})}});
         return {...draft,attachments:files.map(f=>({filename:f.filename,size:f.bytes.length}))};
       },true),
+      read('list_drafts','List drafts as {drafts:[{id,message:{id,threadId}}],nextPageToken}, newest first. Use the top-level id for delete_draft or send_draft and message.id for get_message.',{
+        query:z.string().max(2000).default('').describe('Optional Gmail search query to narrow drafts, e.g. "subject:invoice" or "to:alice@example.com".'),
+        maxResults:z.number().int().min(1).max(50).default(20).describe('Drafts per page, 1-50. Default 20.'),
+        pageToken:z.string().max(1000).optional().describe('nextPageToken from a previous call with the same query.')},
+        p=>api.request(p.account,'GET','/drafts',undefined,{maxResults:String(p.maxResults),...(p.query?{q:p.query}:{}),...(p.pageToken?{pageToken:p.pageToken}:{})})),
+      read('delete_draft','Permanently delete one draft; it does not go to Trash and cannot be restored. Returns {deleted:draftId}. Use for drafts the user asked to discard. Sent messages are not drafts and cannot be deleted here.',{draftId:id.describe('Draft ID from create_draft or list_drafts (the top-level id, not message.id).')},
+        async p=>{await api.request(p.account,'DELETE',`/drafts/${p.draftId}`);return {deleted:p.draftId};},true),
     ];
     if(config.access==='full')this.definitions.push(
       read('send_draft','Send an existing draft and return the sent message {id,threadId,labelIds}. Irreversible: call only when the user explicitly asks to send this specific draft, never to retry after write_outcome_unknown without checking Gmail first. Create the draft with create_draft.',{draftId:id.describe('Draft ID returned by create_draft (the top-level id, not message.id).')},p=>api.request(p.account,'POST','/drafts/send',{id:p.draftId}),true),
@@ -136,7 +143,7 @@ export class MailTools {
   server(instructions?:string):McpServer {
     const server=new McpServer({name:'gmail-mcp',version:'0.1.0'},{instructions});
     for(const tool of this.definitions)server.registerTool(tool.name,{description:tool.description,inputSchema:tool.schema,
-      annotations:{readOnlyHint:!tool.write,destructiveHint:tool.name==='send_draft',idempotentHint:!tool.write,openWorldHint:tool.name!=='list_accounts'}},async args=>{
+      annotations:{readOnlyHint:!tool.write,destructiveHint:['send_draft','delete_draft'].includes(tool.name),idempotentHint:!tool.write,openWorldHint:tool.name!=='list_accounts'}},async args=>{
         try{
           const result=await this.execute(tool.name,args);
           return {content:result instanceof Attachment?attachmentContent(result):[{type:'text' as const,text:JSON.stringify(result)}]};

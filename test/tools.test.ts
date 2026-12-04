@@ -56,6 +56,16 @@ test('drafts attach files from existing messages within a total size limit',asyn
   await assert.rejects(()=>tools.execute('create_draft',{account:'work',to:['person@example.com'],subject:'x',body:'x',attachments:[{messageId:'m1',partId:'9'}]}),/not found/);
   assert.equal(requests.some(r=>r[2]==='/drafts'),false);
 });
+test('drafts can be listed and deleted in both access modes',async()=>{
+  const requests:any[]=[];
+  const tools=new MailTools(parseConfig({...config,access:'drafts'}),{async request(...args:any[]){requests.push(args);return {};}});
+  await tools.execute('list_drafts',{account:'personal',query:'subject:test'});
+  assert.deepEqual(await tools.execute('delete_draft',{account:'personal',draftId:'r123'}),{deleted:'r123'});
+  assert.deepEqual(requests.map(r=>[r[1],r[2]]),[['GET','/drafts'],['DELETE','/drafts/r123']]);
+  assert.equal(requests[0][4].q,'subject:test');
+  await assert.rejects(()=>tools.execute('delete_draft',{account:'personal',draftId:'../messages/m1'}));
+  assert.equal(requests.length,2);
+});
 test('HTML-only and attachment-backed message bodies are readable with explicit limits',async()=>{
   let message:any={id:'m1',payload:{mimeType:'text/html',body:{data:Buffer.from('<p>Readable HTML</p>').toString('base64url')}}};
   const tools=new MailTools(parseConfig(config),{async request(_account,_method,path){
