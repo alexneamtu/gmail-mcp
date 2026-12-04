@@ -12,7 +12,8 @@ const schema=z.strictObject({
   access:z.enum(['drafts','full']).default('drafts'),
   port:z.number().int().min(1024).max(65535).default(8787),
   tasks:z.array(z.string()).max(32).default([]),
-}).refine(c=>c.tasks.every(alias=>Object.hasOwn(c.accounts,alias)),'tasks must list configured account aliases');
+  calendar:z.array(z.string()).max(32).default([]),
+}).refine(c=>[...c.tasks,...c.calendar].every(alias=>Object.hasOwn(c.accounts,alias)),'tasks and calendar must list configured account aliases');
 export type Config=z.infer<typeof schema>;
 export function parseConfig(value:unknown):Config {
   const config=schema.parse(value);config.origin=new URL(config.origin).origin;return config;
@@ -22,5 +23,7 @@ export const gmailScopes=(config:Config)=>config.access==='full'
   ?['https://www.googleapis.com/auth/gmail.modify']
   :['https://www.googleapis.com/auth/gmail.readonly','https://www.googleapis.com/auth/gmail.compose'];
 export const TASKS_SCOPE='https://www.googleapis.com/auth/tasks';
-// Tasks is opt-in per alias so existing Gmail grants stay valid without re-enrollment.
-export const accountScopes=(config:Config,alias:string)=>[...gmailScopes(config),...(config.tasks.includes(alias)?[TASKS_SCOPE]:[])];
+export const CALENDAR_SCOPE='https://www.googleapis.com/auth/calendar.readonly';
+// Tasks and Calendar are opt-in per alias so existing Gmail grants stay valid without re-enrollment.
+export const accountScopes=(config:Config,alias:string)=>[...gmailScopes(config),
+  ...(config.tasks.includes(alias)?[TASKS_SCOPE]:[]),...(config.calendar.includes(alias)?[CALENDAR_SCOPE]:[])];

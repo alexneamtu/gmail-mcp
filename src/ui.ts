@@ -19,7 +19,7 @@ export function consentPage(config:Config,clientName:string,uid:string,csrf:stri
   return page('Authorize Gmail access',`<h1>Authorize Gmail access</h1>
 <p>Allow ${escapeHtml(clientName)} to use these Gmail accounts?</p>
 <ul class="accounts" aria-label="Gmail accounts">${accounts}</ul>
-<h2>Permissions</h2><ul><li>Search and read messages</li><li>Create drafts</li>${config.access==='full'?'<li><strong>Send email</strong> from existing drafts when you explicitly request it</li><li>Apply and remove labels</li>':''}${config.tasks.length?`<li>Read and manage Google Tasks for ${escapeHtml(config.tasks.join(', '))}</li>`:''}</ul>
+<h2>Permissions</h2><ul><li>Search and read messages</li><li>Create drafts</li>${config.access==='full'?'<li><strong>Send email</strong> from existing drafts when you explicitly request it</li><li>Apply and remove labels</li>':''}${config.tasks.length?`<li>Read and manage Google Tasks for ${escapeHtml(config.tasks.join(', '))}</li>`:''}${config.calendar.length?`<li>Read Google Calendar for ${escapeHtml(config.calendar.join(', '))}</li>`:''}</ul>
 <p>Mail content you request is shared with ${escapeHtml(clientName)}. ${config.access==='full'?'Sending cannot reliably be undone.':'This connector does not expose sending tools in drafts mode.'}</p>
 <form method="post" action="/interaction/${escapeHtml(uid)}/confirm"><input type="hidden" name="csrf" value="${escapeHtml(csrf)}"><button name="decision" value="allow">Allow access</button><button name="decision" value="deny">Deny</button></form>
 <p class="note">This request expires after ten minutes. If it expires, start a new connection from your MCP client.</p>

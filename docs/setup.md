@@ -23,7 +23,8 @@ Edit that private config. Set `origin` to your HTTPS hostname, `ownerEmail` to t
 only Google identity allowed to log in, and `accounts` to alias/address pairs.
 Choose `access: "drafts"` or `"full"`. Optionally set `tasks` to the aliases that
 should also get Google Tasks tools, for example `"tasks": ["personal"]`; those
-aliases request the `tasks` scope at enrollment. Each mailbox must be explicitly authorized;
+aliases request the `tasks` scope at enrollment. Likewise, `calendar` lists the
+aliases that get read-only Google Calendar tools and request `calendar.readonly`. Each mailbox must be explicitly authorized;
 email forwarding addresses are not independent Gmail accounts. Never commit this
 file. Use port 8787 unless it conflicts with another service.
 
@@ -58,7 +59,8 @@ In [Google Cloud Console](https://console.cloud.google.com/), select/create a
 dedicated project. Then complete these steps:
 
 1. **APIs & Services → Library:** find Gmail API and enable it. If you set
-   `tasks`, enable Google Tasks API too.
+   `tasks`, enable Google Tasks API too; if you set `calendar`, enable Google
+   Calendar API.
 2. **Google Auth Platform → Branding:** set the app name, support email and
    developer contact email. Add the real homepage, privacy and terms URLs from
    step 2. Add your registrable domain under Authorized domains, for example
@@ -76,7 +78,8 @@ dedicated project. Then complete these steps:
    `https://www.googleapis.com/auth/gmail.readonly` and
    `https://www.googleapis.com/auth/gmail.compose`. The compose scope can send;
    this server omits the sending tool in drafts mode. If you set `tasks`, also add
-   `https://www.googleapis.com/auth/tasks`.
+   `https://www.googleapis.com/auth/tasks`. If you set `calendar`, add
+   `https://www.googleapis.com/auth/calendar.readonly`.
 5. **Clients → Create client:** create a Desktop app for account enrollment.
    Download its JSON file. No domain callback is registered on this client;
    enrollment uses a loopback callback on port 18888.

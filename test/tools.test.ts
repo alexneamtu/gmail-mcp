@@ -83,6 +83,20 @@ test('Tasks tools exist only when enabled, route to the Tasks API and keep due d
   await assert.rejects(()=>tools.execute('list_tasks',{account:'personal',taskList:'../users'}));
   assert.equal(requests.length,4);
 });
+test('Calendar tools exist only when enabled, are read-only and keep calendar IDs inside the path',async()=>{
+  assert.equal(new MailTools(parseConfig(config),{async request(){return {};}}).definitions.some(t=>t.name==='list_events'),false);
+  assert.throws(()=>parseConfig({...config,calendar:['unknown']}));
+  const requests:any[]=[];
+  const tools=new MailTools(parseConfig({...config,calendar:['personal']}),{async request(...args:any[]){requests.push(args);return {};}});
+  assert.ok(tools.definitions.filter(t=>['list_calendars','list_events','get_event'].includes(t.name)).every(t=>!t.write));
+  await tools.execute('list_events',{account:'personal',calendarId:'en.romanian#holiday@group.v.calendar.google.com',timeMin:'2026-12-04T00:00:00+02:00',query:'lunch'});
+  await tools.execute('get_event',{account:'personal',eventId:'abc_20261204T100000Z'});
+  assert.deepEqual(requests.map(r=>[r[1],r[2],r[5]]),[['GET','/calendars/en.romanian%23holiday%40group.v.calendar.google.com/events','calendar'],['GET','/calendars/primary/events/abc_20261204T100000Z','calendar']]);
+  assert.equal(requests[0][4].q,'lunch');assert.equal(requests[0][4].singleEvents,'true');
+  for(const calendarId of ['..','../users/me','a/b@c.com'])await assert.rejects(()=>tools.execute('list_events',{account:'personal',calendarId}));
+  await assert.rejects(()=>tools.execute('list_events',{account:'personal',timeMin:'2026-12-04'}));
+  assert.equal(requests.length,2);
+});
 test('HTML-only and attachment-backed message bodies are readable with explicit limits',async()=>{
   let message:any={id:'m1',payload:{mimeType:'text/html',body:{data:Buffer.from('<p>Readable HTML</p>').toString('base64url')}}};
   const tools=new MailTools(parseConfig(config),{async request(_account,_method,path){

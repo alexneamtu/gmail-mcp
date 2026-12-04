@@ -91,6 +91,10 @@ test('Tasks requests need the Tasks grant and go to the Tasks API',async t=>{
     store.put('Mailbox','personal',{...grant,scopes:[...grant.scopes,'https://www.googleapis.com/auth/tasks']});
     await gmail.request('personal','GET','/users/@me/lists',undefined,{},'tasks');
     assert.deepEqual(urls,['https://gmail.googleapis.com/gmail/v1/users/me/profile','https://tasks.googleapis.com/tasks/v1/users/@me/lists']);
+    await assert.rejects(()=>gmail.request('personal','GET','/users/me/calendarList',undefined,{},'calendar'),(error:any)=>error.code==='scope_mismatch');
+    store.put('Mailbox','personal',{...grant,scopes:[...grant.scopes,'https://www.googleapis.com/auth/calendar.readonly']});
+    await gmail.request('personal','GET','/users/me/calendarList',undefined,{},'calendar');
+    assert.equal(urls.at(-1),'https://www.googleapis.com/calendar/v3/users/me/calendarList');
   }finally{store.close();rmSync(dir,{recursive:true,force:true});}
 });
 
