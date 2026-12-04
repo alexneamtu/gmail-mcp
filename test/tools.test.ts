@@ -37,6 +37,25 @@ test('draft MIME uses the selected account and routes exactly once',async()=>{
   const mime=Buffer.from(requests[0][3].message.raw,'base64url').toString();
   assert.match(mime,/From: owner@example.org/);assert.match(mime,/Do not send/);
 });
+test('drafts attach files from existing messages within a total size limit',async()=>{
+  const requests:any[]=[];
+  const tools=new MailTools(parseConfig(config),{async request(account,method,path,body){
+    requests.push([account,method,path,body]);
+    if(path==='/messages/m1/attachments/a1')return {data:Buffer.from('PDF bytes').toString('base64url')};
+    if(path==='/messages/m1')return {id:'m1',payload:{mimeType:'multipart/mixed',parts:[{partId:'1',filename:'invoice.pdf',mimeType:'application/pdf',body:{attachmentId:'a1',size:9}},
+      {partId:'2',filename:'big.bin',mimeType:'application/octet-stream',body:{data:Buffer.alloc(3_000_000).toString('base64url'),size:3_000_000}}]}};
+    return {id:'draft1'};
+  }});
+  const draft:any=await tools.execute('create_draft',{account:'work',to:['person@example.com'],subject:'Fwd: invoice',body:'See attached',attachments:[{messageId:'m1',partId:'1'}]});
+  assert.deepEqual(draft.attachments,[{filename:'invoice.pdf',size:9}]);
+  const post=requests.find(r=>r[2]==='/drafts');assert.equal(post[0],'work');
+  const mime=Buffer.from(post[3].message.raw,'base64url').toString();
+  assert.match(mime,/Content-Type: application\/pdf; name=invoice.pdf/);assert.match(mime,new RegExp(Buffer.from('PDF bytes').toString('base64')));
+  requests.length=0;
+  await assert.rejects(()=>tools.execute('create_draft',{account:'work',to:['person@example.com'],subject:'x',body:'x',attachments:[{messageId:'m1',partId:'2'},{messageId:'m1',partId:'2'}]}),/safety limit/);
+  await assert.rejects(()=>tools.execute('create_draft',{account:'work',to:['person@example.com'],subject:'x',body:'x',attachments:[{messageId:'m1',partId:'9'}]}),/not found/);
+  assert.equal(requests.some(r=>r[2]==='/drafts'),false);
+});
 test('HTML-only and attachment-backed message bodies are readable with explicit limits',async()=>{
   let message:any={id:'m1',payload:{mimeType:'text/html',body:{data:Buffer.from('<p>Readable HTML</p>').toString('base64url')}}};
   const tools=new MailTools(parseConfig(config),{async request(_account,_method,path){
