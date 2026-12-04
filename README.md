@@ -28,6 +28,7 @@ access.
 | List and download attachments (up to 5 MB) | `get_message`, `get_attachment` | Both |
 | Look up existing labels | `list_labels` | Both |
 | Create plain-text drafts in the selected mailbox, optionally attaching files from its messages (up to 5 MB in total) | `create_draft` | Both |
+| List drafts and permanently delete one | `list_drafts`, `delete_draft` | Both |
 | Send an existing draft | `send_draft` | Full |
 | Apply or remove existing labels | `modify_message_labels` | Full |
 

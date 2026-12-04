@@ -61,6 +61,7 @@ export class Gmail implements GmailApi {
         throw new OperationError(code);
       }
       // Base64 JSON for a 5 MB attachment stays below this bound.
+      if(response.status===204)return {};
       return await readJson(response,8_000_000);
     }catch(error){
       if(error instanceof OperationError)throw write&&error.code==='response_too_large'?new OperationError('write_outcome_unknown'):error;
