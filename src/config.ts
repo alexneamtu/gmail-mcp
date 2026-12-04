@@ -24,6 +24,7 @@ export const gmailScopes=(config:Config)=>config.access==='full'
   :['https://www.googleapis.com/auth/gmail.readonly','https://www.googleapis.com/auth/gmail.compose'];
 export const TASKS_SCOPE='https://www.googleapis.com/auth/tasks';
 export const CALENDAR_SCOPE='https://www.googleapis.com/auth/calendar.readonly';
+export const CALENDAR_EVENTS_SCOPE='https://www.googleapis.com/auth/calendar.events';
 // Tasks and Calendar are opt-in per alias so existing Gmail grants stay valid without re-enrollment.
 export const accountScopes=(config:Config,alias:string)=>[...gmailScopes(config),
-  ...(config.tasks.includes(alias)?[TASKS_SCOPE]:[]),...(config.calendar.includes(alias)?[CALENDAR_SCOPE]:[])];
+  ...(config.tasks.includes(alias)?[TASKS_SCOPE]:[]),...(config.calendar.includes(alias)?[CALENDAR_SCOPE,...(config.access==='full'?[CALENDAR_EVENTS_SCOPE]:[])]:[])];

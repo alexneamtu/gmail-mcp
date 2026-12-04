@@ -24,7 +24,8 @@ only Google identity allowed to log in, and `accounts` to alias/address pairs.
 Choose `access: "drafts"` or `"full"`. Optionally set `tasks` to the aliases that
 should also get Google Tasks tools, for example `"tasks": ["personal"]`; those
 aliases request the `tasks` scope at enrollment. Likewise, `calendar` lists the
-aliases that get read-only Google Calendar tools and request `calendar.readonly`. Each mailbox must be explicitly authorized;
+aliases that get Google Calendar tools. They request `calendar.readonly`, plus
+`calendar.events` in full mode for creating, changing and answering events. Each mailbox must be explicitly authorized;
 email forwarding addresses are not independent Gmail accounts. Never commit this
 file. Use port 8787 unless it conflicts with another service.
 
@@ -79,7 +80,8 @@ dedicated project. Then complete these steps:
    `https://www.googleapis.com/auth/gmail.compose`. The compose scope can send;
    this server omits the sending tool in drafts mode. If you set `tasks`, also add
    `https://www.googleapis.com/auth/tasks`. If you set `calendar`, add
-   `https://www.googleapis.com/auth/calendar.readonly`.
+   `https://www.googleapis.com/auth/calendar.readonly`, and in full mode
+   `https://www.googleapis.com/auth/calendar.events`.
 5. **Clients → Create client:** create a Desktop app for account enrollment.
    Download its JSON file. No domain callback is registered on this client;
    enrollment uses a loopback callback on port 18888.

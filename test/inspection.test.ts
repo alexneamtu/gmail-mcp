@@ -22,6 +22,8 @@ const argumentsByTool:Record<string,Record<string,unknown>>={
   send_draft:{draftId:'d1'},modify_message_labels:{messageId:'m1',addLabelIds:['INBOX']},
   list_drafts:{},delete_draft:{draftId:'d1'},list_task_lists:{},list_tasks:{},create_task:{title:'PRIVATE_INPUT_SENTINEL'},update_task:{taskId:'t1',completed:true},delete_task:{taskId:'t1'},
   list_calendars:{},list_events:{},get_event:{eventId:'e1'},
+  create_event:{summary:'PRIVATE_INPUT_SENTINEL',start:'2026-12-10',end:'2026-12-11',sendUpdates:'none'},update_event:{eventId:'e1',sendUpdates:'none'},
+  delete_event:{eventId:'e1',sendUpdates:'none'},respond_to_event:{eventId:'e1',response:'accepted',sendUpdates:'none'},
 };
 const environment=(dir:string)=>({HOME:dir,GMAIL_MCP_CONFIG:join(dir,'absent-config.json'),GMAIL_MCP_KEY:join(dir,'absent-master.key'),GMAIL_MCP_STATE:join(dir,'absent-state'),TSX_DISABLE_CACHE:'1'});
 
@@ -37,7 +39,7 @@ test('inspection starts without private setup, lists real schemas and refuses ev
   assert.equal(client.getServerCapabilities()?.prompts,undefined);
   const {tools}=await client.listTools();
   const production=new MailTools(config,{async request(){assert.fail('Must not call Gmail');}});
-  assert.equal(tools.length,19);
+  assert.equal(tools.length,23);
   assert.deepEqual(tools.map(tool=>tool.name),production.definitions.map(tool=>tool.name));
   for(const definition of production.definitions){
     const tool=tools.find(candidate=>candidate.name===definition.name)!;
@@ -47,7 +49,7 @@ test('inspection starts without private setup, lists real schemas and refuses ev
     assert.equal(tool.inputSchema.additionalProperties,false);
     assert.equal(tool.description,definition.description);
     assert.equal(tool.annotations?.readOnlyHint,!definition.write);
-    assert.equal(tool.annotations?.destructiveHint,['send_draft','delete_draft','delete_task'].includes(definition.name));
+    assert.equal(tool.annotations?.destructiveHint,['send_draft','delete_draft','delete_task','delete_event'].includes(definition.name));
     const result=await client.callTool({name:tool.name,arguments:{account:'inspection',...argumentsByTool[tool.name]}});
     assert.equal(result.isError,true,tool.name);
     assert.match(JSON.stringify(result),/inspection_only/);

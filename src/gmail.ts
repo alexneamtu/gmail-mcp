@@ -1,6 +1,6 @@
 import {OAuth2Client} from 'google-auth-library';
 import type {GmailApi} from './tools.js';
-import {TASKS_SCOPE,CALENDAR_SCOPE,type Config} from './config.js';
+import {TASKS_SCOPE,CALENDAR_SCOPE,CALENDAR_EVENTS_SCOPE,type Config} from './config.js';
 import {Store} from './store.js';
 import {accountStatus} from './accounts.js';
 import {OperationError,type ErrorCode} from './errors.js';
@@ -17,13 +17,13 @@ export class Gmail implements GmailApi {
   // One client per account reuses access tokens until expiry; replaced when credentials change.
   private clients=new Map<string,{key:string;client:OAuth2Client}>();
   constructor(private config:Config,private store:Store){}
-  async request(account:string,method:string,path:string,body?:unknown,query:Record<string,string>={},service:'gmail'|'tasks'|'calendar'='gmail'):Promise<any> {
+  async request(account:string,method:string,path:string,body?:unknown,query:Record<string,string>={},service:'gmail'|'tasks'|'calendar'|'calendar_write'='gmail'):Promise<any> {
     if(!Object.hasOwn(this.config.accounts,account))throw new OperationError('invalid_arguments');
     const state=accountStatus(this.config,this.store,account).state;
     if(state!=='enrolled')throw new OperationError(state==='disabled'?'account_disabled':state==='identity_mismatch'?'identity_mismatch':state==='scope_mismatch'?'scope_mismatch':'reauth_required');
     const mailbox=this.store.get('Mailbox',account)!;
     const api={gmail:{base:'https://gmail.googleapis.com/gmail/v1/users/me',scope:undefined},tasks:{base:'https://tasks.googleapis.com/tasks/v1',scope:TASKS_SCOPE},
-      calendar:{base:'https://www.googleapis.com/calendar/v3',scope:CALENDAR_SCOPE}}[service];
+      calendar:{base:'https://www.googleapis.com/calendar/v3',scope:CALENDAR_SCOPE},calendar_write:{base:'https://www.googleapis.com/calendar/v3',scope:CALENDAR_EVENTS_SCOPE}}[service];
     if(api.scope&&!(Array.isArray(mailbox.scopes)&&mailbox.scopes.includes(api.scope)))throw new OperationError('scope_mismatch');
     const credentials=this.store.get('Settings','desktop');if(!credentials)throw new OperationError('configuration_error');
     const key=JSON.stringify([credentials.client_id,credentials.client_secret,mailbox.refreshToken]);
