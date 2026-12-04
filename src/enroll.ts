@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {randomBytes,createHash} from 'node:crypto';
 import {OAuth2Client,CodeChallengeMethod} from 'google-auth-library';
 import type {Config} from './config.js';
-import {gmailScopes} from './config.js';
+import {accountScopes} from './config.js';
 import {Store} from './store.js';
 import {OperationError,safeError} from './errors.js';
 
@@ -13,7 +13,7 @@ export async function enroll(config:Config,store:Store,alias?:string):Promise<vo
   const desktop=store.get('Settings','desktop');if(!desktop)throw new OperationError('configuration_error');
   const client=new OAuth2Client(desktop.client_id,desktop.client_secret,'http://127.0.0.1:18888/callback');
   const state=randomBytes(32).toString('base64url'),nonce=randomBytes(32).toString('base64url'),verifier=randomBytes(32).toString('base64url');
-  const scopes=alias?[...gmailScopes(config),'openid','email']:['openid','email'];
+  const scopes=alias?[...accountScopes(config,alias),'openid','email']:['openid','email'];
   const url=client.generateAuthUrl({scope:scopes,state,nonce,code_challenge:createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method:CodeChallengeMethod.S256,access_type:alias?'offline':'online',prompt:alias?'consent select_account':'select_account',login_hint:expected});
   await new Promise<void>((resolve,reject)=>{
@@ -36,8 +36,8 @@ export async function enroll(config:Config,store:Store,alias?:string):Promise<vo
         const previous=store.get(alias?'Mailbox':'Settings',alias??'owner');
         if(previous?.sub&&previous.sub!==identity.sub)throw new OperationError('identity_mismatch');
         if(alias){
-          if(!tokens.refresh_token||!gmailScopes(config).every(scope=>tokens.scope?.split(' ').includes(scope)))throw new OperationError('grant_missing');
-          store.put('Mailbox',alias,{email:expected,sub:identity.sub,refreshToken:tokens.refresh_token,scopes:gmailScopes(config)});
+          if(!tokens.refresh_token||!accountScopes(config,alias).every(scope=>tokens.scope?.split(' ').includes(scope)))throw new OperationError('grant_missing');
+          store.put('Mailbox',alias,{email:expected,sub:identity.sub,refreshToken:tokens.refresh_token,scopes:accountScopes(config,alias)});
         }else store.put('Settings','owner',{email:expected,sub:identity.sub,disabled:false});
         res.writeHead(200,{'Content-Type':'text/plain'}).end(`Enrollment complete for ${label}. You can close this tab. Keep the SSH tunnel open if more accounts remain.`);finish();resolve();
       }catch(error){const failure=error instanceof OperationError?error:new OperationError('operation_failed');res.writeHead(403,{'Content-Type':'text/plain'}).end(safeError(failure).message);finish();reject(failure);}
