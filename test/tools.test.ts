@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseConfig} from '../src/config.js';
+import {parseConfig,accountScopes} from '../src/config.js';
 import {MailTools,Attachment,attachmentContent} from '../src/tools.js';
 
 const config = {origin:'https://mcp.example.com', ownerEmail:'owner@example.com', accounts:{personal:'owner@example.com',work:'owner@example.org'},access:'full'};
@@ -96,6 +96,27 @@ test('Calendar tools exist only when enabled, are read-only and keep calendar ID
   for(const calendarId of ['..','../users/me','a/b@c.com'])await assert.rejects(()=>tools.execute('list_events',{account:'personal',calendarId}));
   await assert.rejects(()=>tools.execute('list_events',{account:'personal',timeMin:'2026-12-04'}));
   assert.equal(requests.length,2);
+});
+test('Calendar writes exist only in full mode, need explicit sendUpdates and RSVP changes only your response',async()=>{
+  assert.equal(new MailTools(parseConfig({...config,access:'drafts',calendar:['personal']}),{async request(){return {};}}).definitions.some(t=>t.name==='create_event'),false);
+  assert.deepEqual(accountScopes(parseConfig({...config,access:'drafts',calendar:['personal']}),'personal').filter(s=>s.includes('calendar')),['https://www.googleapis.com/auth/calendar.readonly']);
+  assert.deepEqual(accountScopes(parseConfig({...config,calendar:['personal']}),'personal').filter(s=>s.includes('calendar')),['https://www.googleapis.com/auth/calendar.readonly','https://www.googleapis.com/auth/calendar.events']);
+  const requests:any[]=[];let attendees:any[]=[{email:'organizer@example.com'},{email:'owner@example.com',self:true}];
+  const tools=new MailTools(parseConfig({...config,calendar:['personal']}),{async request(...args:any[]){requests.push(args);return args[1]==='GET'?{attendees}:{id:'e1'};}});
+  await assert.rejects(()=>tools.execute('create_event',{account:'personal',summary:'Lunch',start:'2026-12-10',end:'2026-12-11'}));
+  await tools.execute('create_event',{account:'personal',summary:'Lunch',start:'2026-12-10',end:'2026-12-11',sendUpdates:'none'});
+  await tools.execute('create_event',{account:'personal',summary:'Call',start:'2026-12-10T15:00:00+02:00',end:'2026-12-10T15:30:00+02:00',attendees:['guest@example.com'],sendUpdates:'all'});
+  assert.deepEqual(requests[0][3],{summary:'Lunch',start:{date:'2026-12-10'},end:{date:'2026-12-11'}});
+  assert.deepEqual(requests[1][3].attendees,[{email:'guest@example.com'}]);assert.equal(requests[1][3].start.dateTime,'2026-12-10T15:00:00+02:00');
+  assert.equal(requests[1][4].sendUpdates,'all');assert.equal(requests[1][5],'calendar_write');
+  await tools.execute('respond_to_event',{account:'personal',eventId:'e1',response:'accepted',sendUpdates:'all'});
+  assert.deepEqual(requests.slice(2).map(r=>[r[1],r[5]]),[['GET','calendar'],['PATCH','calendar_write']]);
+  assert.deepEqual(requests[3][3],{attendeesOmitted:true,attendees:[{email:'owner@example.com',responseStatus:'accepted'}]});
+  attendees=[{email:'organizer@example.com'}];requests.length=0;
+  await assert.rejects(()=>tools.execute('respond_to_event',{account:'personal',eventId:'e1',response:'declined',sendUpdates:'none'}),/not found/);
+  assert.equal(requests.length,1);
+  assert.deepEqual(await tools.execute('delete_event',{account:'personal',eventId:'e1',sendUpdates:'none'}),{deleted:'e1'});
+  assert.equal(requests[1][1],'DELETE');
 });
 test('HTML-only and attachment-backed message bodies are readable with explicit limits',async()=>{
   let message:any={id:'m1',payload:{mimeType:'text/html',body:{data:Buffer.from('<p>Readable HTML</p>').toString('base64url')}}};

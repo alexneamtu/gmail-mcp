@@ -33,6 +33,7 @@ access.
 | Apply or remove existing labels | `modify_message_labels` | Full |
 | List, create, update, complete and delete Google Tasks (aliases listed in `tasks`) | `list_task_lists`, `list_tasks`, `create_task`, `update_task`, `delete_task` | Both |
 | Read Google Calendar calendars and events (aliases listed in `calendar`) | `list_calendars`, `list_events`, `get_event` | Both |
+| Create, change, delete and respond to Calendar events (aliases listed in `calendar`) | `create_event`, `update_event`, `delete_event`, `respond_to_event` | Full |
 
 Every tool takes an explicit `account` alias, such as `personal` or `work`.
 Aliases refer to separately enrolled mailboxes. Forwarded addresses are read
