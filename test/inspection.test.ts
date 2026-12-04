@@ -14,13 +14,13 @@ import {parseConfig} from '../src/config.js';
 import {MailTools} from '../src/tools.js';
 
 const entry=fileURLToPath(new URL('../src/inspection-main.ts',import.meta.url));
-const config=parseConfig({origin:'http://127.0.0.1:8787',ownerEmail:'inspection@example.invalid',accounts:{inspection:'inspection@example.invalid'},access:'full'});
+const config=parseConfig({origin:'http://127.0.0.1:8787',ownerEmail:'inspection@example.invalid',accounts:{inspection:'inspection@example.invalid'},access:'full',tasks:['inspection']});
 const argumentsByTool:Record<string,Record<string,unknown>>={
   list_accounts:{},search_messages:{query:'PRIVATE_INPUT_SENTINEL'},get_message:{messageId:'m1'},
   get_thread:{threadId:'t1'},get_attachment:{messageId:'m1',partId:'1'},list_labels:{},
   create_draft:{to:['recipient@example.invalid'],subject:'PRIVATE_INPUT_SENTINEL',body:'PRIVATE_INPUT_SENTINEL'},
   send_draft:{draftId:'d1'},modify_message_labels:{messageId:'m1',addLabelIds:['INBOX']},
-  list_drafts:{},delete_draft:{draftId:'d1'},
+  list_drafts:{},delete_draft:{draftId:'d1'},list_task_lists:{},list_tasks:{},create_task:{title:'PRIVATE_INPUT_SENTINEL'},update_task:{taskId:'t1',completed:true},delete_task:{taskId:'t1'},
 };
 const environment=(dir:string)=>({HOME:dir,GMAIL_MCP_CONFIG:join(dir,'absent-config.json'),GMAIL_MCP_KEY:join(dir,'absent-master.key'),GMAIL_MCP_STATE:join(dir,'absent-state'),TSX_DISABLE_CACHE:'1'});
 
@@ -36,7 +36,7 @@ test('inspection starts without private setup, lists real schemas and refuses ev
   assert.equal(client.getServerCapabilities()?.prompts,undefined);
   const {tools}=await client.listTools();
   const production=new MailTools(config,{async request(){assert.fail('Must not call Gmail');}});
-  assert.equal(tools.length,11);
+  assert.equal(tools.length,16);
   assert.deepEqual(tools.map(tool=>tool.name),production.definitions.map(tool=>tool.name));
   for(const definition of production.definitions){
     const tool=tools.find(candidate=>candidate.name===definition.name)!;
@@ -46,7 +46,7 @@ test('inspection starts without private setup, lists real schemas and refuses ev
     assert.equal(tool.inputSchema.additionalProperties,false);
     assert.equal(tool.description,definition.description);
     assert.equal(tool.annotations?.readOnlyHint,!definition.write);
-    assert.equal(tool.annotations?.destructiveHint,['send_draft','delete_draft'].includes(definition.name));
+    assert.equal(tool.annotations?.destructiveHint,['send_draft','delete_draft','delete_task'].includes(definition.name));
     const result=await client.callTool({name:tool.name,arguments:{account:'inspection',...argumentsByTool[tool.name]}});
     assert.equal(result.isError,true,tool.name);
     assert.match(JSON.stringify(result),/inspection_only/);

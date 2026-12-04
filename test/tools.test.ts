@@ -66,6 +66,23 @@ test('drafts can be listed and deleted in both access modes',async()=>{
   await assert.rejects(()=>tools.execute('delete_draft',{account:'personal',draftId:'../messages/m1'}));
   assert.equal(requests.length,2);
 });
+test('Tasks tools exist only when enabled, route to the Tasks API and keep due dates date-only',async()=>{
+  assert.equal(new MailTools(parseConfig(config),{async request(){return {};}}).definitions.some(t=>t.name==='create_task'),false);
+  assert.throws(()=>parseConfig({...config,tasks:['unknown']}));
+  const requests:any[]=[];
+  const tools=new MailTools(parseConfig({...config,access:'drafts',tasks:['personal']}),{async request(...args:any[]){requests.push(args);return {id:'t1'};}});
+  await tools.execute('create_task',{account:'personal',title:'Reply to Ana',due:'2026-12-10'});
+  await tools.execute('update_task',{account:'personal',taskList:'abc_-1',taskId:'t1',completed:true});
+  await tools.execute('list_tasks',{account:'personal',dueMax:'2026-12-31'});
+  assert.deepEqual(await tools.execute('delete_task',{account:'personal',taskId:'t1'}),{deleted:'t1'});
+  assert.deepEqual(requests.map(r=>[r[1],r[2],r[5]]),[['POST','/lists/@default/tasks','tasks'],['PATCH','/lists/abc_-1/tasks/t1','tasks'],['GET','/lists/@default/tasks','tasks'],['DELETE','/lists/@default/tasks/t1','tasks']]);
+  assert.deepEqual(requests[0][3],{title:'Reply to Ana',due:'2026-12-10T00:00:00.000Z'});
+  assert.deepEqual(requests[1][3],{status:'completed'});
+  assert.equal(requests[2][4].dueMax,'2027-01-01T00:00:00.000Z');
+  await assert.rejects(()=>tools.execute('create_task',{account:'personal',title:'x',due:'2026-12-10T15:00:00Z'}));
+  await assert.rejects(()=>tools.execute('list_tasks',{account:'personal',taskList:'../users'}));
+  assert.equal(requests.length,4);
+});
 test('HTML-only and attachment-backed message bodies are readable with explicit limits',async()=>{
   let message:any={id:'m1',payload:{mimeType:'text/html',body:{data:Buffer.from('<p>Readable HTML</p>').toString('base64url')}}};
   const tools=new MailTools(parseConfig(config),{async request(_account,_method,path){

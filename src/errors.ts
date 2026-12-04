@@ -6,7 +6,7 @@ const messages={
   reauth_required:'This account requires enrollment. Run gmail-mcp-admin enroll <alias> with the selected account.',
   account_disabled:'This account is disabled pending removal. Retry remove <alias>, or deliberately re-enroll it to restore access.',
   identity_mismatch:'The stored identity differs from configuration. Restore the configuration or remove the old enrollment before changing identities.',
-  scope_mismatch:'The mailbox grant does not cover the configured access mode. Re-enroll this alias and approve the requested Gmail permissions.',
+  scope_mismatch:'The mailbox grant does not cover the configured access mode. Re-enroll this alias and approve the requested Google permissions.',
   configuration_error:'Check the private configuration and imported OAuth clients. Use --help for setup instructions.',
   private_files_missing:'A required private file is missing. Check configuration/key paths and complete init before enrollment.',
   private_files_permissions:'A private file could not be opened. Check ownership, permissions and the selected admin command.',

@@ -78,6 +78,22 @@ test('an empty 204 response to a write is success, not an unknown outcome',async
   finally{store.close();rmSync(dir,{recursive:true,force:true});}
 });
 
+test('Tasks requests need the Tasks grant and go to the Tasks API',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'gmail-tasks-')),store=new Store(dir,randomBytes(32));
+  store.put('Mailbox','personal',grant);store.put('Settings','desktop',{client_id:'synthetic',client_secret:'SECRET_CLIENT'});
+  t.mock.method(OAuth2Client.prototype,'getAccessToken',async()=>({token:'SECRET_ACCESS'}));
+  const urls:string[]=[];t.mock.method(globalThis,'fetch',async(url:URL)=>{urls.push(String(url));return new Response('{}',{status:200});});
+  const gmail=new Gmail(parseConfig({...config,tasks:['personal']}),store);
+  try{
+    await assert.rejects(()=>gmail.request('personal','GET','/users/@me/lists',undefined,{},'tasks'),(error:any)=>error.code==='scope_mismatch');
+    assert.equal(urls.length,0);
+    await gmail.request('personal','GET','/profile');
+    store.put('Mailbox','personal',{...grant,scopes:[...grant.scopes,'https://www.googleapis.com/auth/tasks']});
+    await gmail.request('personal','GET','/users/@me/lists',undefined,{},'tasks');
+    assert.deepEqual(urls,['https://gmail.googleapis.com/gmail/v1/users/me/profile','https://tasks.googleapis.com/tasks/v1/users/@me/lists']);
+  }finally{store.close();rmSync(dir,{recursive:true,force:true});}
+});
+
 test('Gmail reuses one OAuth client per account until its credentials change',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'gmail-cache-')),store=new Store(dir,randomBytes(32));
   store.put('Mailbox','personal',grant);store.put('Settings','desktop',{client_id:'synthetic',client_secret:'SECRET_CLIENT'});
